@@ -25,7 +25,7 @@ func (s *ServerWeb) listIsolator(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_, err = w.Write([]byte(js))
+	_, err = w.Write(js)
 	if err != nil {
 		s.logger.Error("Error writing response", "error", err)
 	}
@@ -89,7 +89,7 @@ func (s *ServerWeb) createIsolator(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error parsing into json format", http.StatusBadGateway)
 		return
 	}
-	_, err = w.Write([]byte(js))
+	_, err = w.Write(js)
 	if err != nil {
 		s.logger.Error("Error writing response", "error", err)
 		http.Error(w, "error writing response", http.StatusBadGateway)

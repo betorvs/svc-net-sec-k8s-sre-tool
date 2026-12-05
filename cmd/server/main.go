@@ -24,6 +24,8 @@ var (
 )
 
 func main() {
+	// Forbidden Namespaces
+	forbiddenNamespaces := []string{"kube-system", "kube-public", "kube-node-lease", "local-path-storage", "calico-system"}
 	// logger
 	var appLogLevel = new(slog.LevelVar)
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: appLogLevel}))
@@ -39,7 +41,7 @@ func main() {
 	default:
 		appLogLevel.Set(slog.LevelInfo)
 	}
-	logger.Info("Starting up", "log-level", *logLevel, "version", Version, "inCluster", *inCluster)
+	logger.Info("Starting up", "log-level", *logLevel, "version", Version, "inCluster", *inCluster, "forbidden_namespaces", forbiddenNamespaces)
 	// context
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

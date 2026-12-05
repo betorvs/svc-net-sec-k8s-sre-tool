@@ -46,7 +46,7 @@ func (s *ServerWeb) healthz(w http.ResponseWriter, r *http.Request) {
 		s.logger.Error("Error parsing into json format", "error", err)
 		return
 	}
-	_, err = w.Write([]byte(js))
+	_, err = w.Write(js)
 	if err != nil {
 		s.logger.Error("Error writing response", "error", err)
 		return
