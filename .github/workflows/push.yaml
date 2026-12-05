@@ -47,5 +47,6 @@ jobs:
         run: |
           task setup
           task workloads
+          kubectl create ns sre-tool
           task run
           task verify
