@@ -46,5 +46,6 @@ jobs:
       - name: verify
         run: |
           task setup
-          task workload
+          task workloads
+          task run
           task verify
