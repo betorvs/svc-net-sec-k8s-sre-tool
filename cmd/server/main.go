@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/api"
 	"github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/k8sclient"
 )
 
@@ -32,6 +31,7 @@ func main() {
 	port := flag.Int("port", 8080, "Port to listen on")
 	logLevel := flag.String("log-level", "info", "log level: info or debug")
 	inCluster := flag.Bool("in-cluster", true, "Running inside Kubernetes cluster")
+	podCIDR := flag.String("pod-cidr", "10.244.0.0/16", "Kubernetes Pod CIDR")
 	flag.Parse()
 	switch *logLevel {
 	case LogLevelDebug:
@@ -45,39 +45,11 @@ func main() {
 	defer stop()
 	// k8s client
 	client := k8sclient.New(*inCluster, logger)
-	// mux server
-	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		_, err := w.Write([]byte("OK\n"))
-		if err != nil {
-			logger.Error("Error writing response", "error", err)
-		}
-	})
-	mux.HandleFunc("/api/v1/networkpolicies", func(w http.ResponseWriter, r *http.Request) {
-		list, err := client.ListNetworkPolicies(ctx)
-		if err != nil {
-			logger.Error("Error connecting to kubernetes", "error", err)
-			return
-		}
-		js, err := json.Marshal(list)
-		if err != nil {
-			logger.Error("Error parsing into json format", "error", err)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, err = w.Write([]byte(js))
-		if err != nil {
-			logger.Error("Error writing response", "error", err)
-		}
-	})
-	logger.Info("Starting svc-net-sec-k8s-sre-tool server", "port", *port)
-	srv := &http.Server{
-		Addr:              fmt.Sprintf(":%v", *port),
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	// new api
+	srv := api.New(*port, *podCIDR, ctx, logger, &client)
+	srv.Load()
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := srv.Server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Error("Failed to start svc-net-sec-k8s-sre-tool server", "error", err)
 		}
 	}()
@@ -89,7 +61,7 @@ func main() {
 	defer cancel()
 
 	// Attempt graceful shutdown
-	if err := srv.Shutdown(shutdownCtx); err != nil {
+	if err := srv.Server.Shutdown(shutdownCtx); err != nil {
 		logger.Error("Server forced to shutdown", "error", err)
 	}
 

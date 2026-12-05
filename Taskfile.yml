@@ -1,0 +1,51 @@
+version: "3"
+
+env:
+  ENV: dev
+
+tasks:
+  tidy:
+    desc: "Run go mod tidy"
+    cmds:
+      - go mod tidy
+
+  unit:
+    desc: "Run unit tests"
+    cmds: 
+      - go test -v ./...
+
+  lint:
+    desc: "Run golangci-lint"
+    cmds: 
+      - golangci-lint run
+
+  setup:
+    desc: setup kind cluster
+    cmds:
+      - ./scripts/setup-cluster.sh
+
+  workloads:
+    desc: install workloads into Kind cluster
+    cmds: 
+      - kubectl apply -f deploy/sample-workloads.yaml
+
+  run:
+    desc: run it locally
+    cmds:
+      - docker build --build-arg VERSION=0.1.0-beta{{.VERSION}} -t betorvs/server-net-sec:0.1.0-beta{{.VERSION}} -f deploy/Dockerfile .
+      - kind load docker-image betorvs/server-net-sec:0.1.0-beta{{.VERSION}} -n sre-demo
+      - helm template server --set image.tag=0.1.0-beta{{.VERSION}}  deploy/chart/ --namespace sre-tool > manifests.yaml
+      - kubectl apply -f manifests.yaml
+    vars:
+      VERSION:
+        sh: openssl rand -hex 4
+
+  verify:
+    desc: run verify script
+    cmds:
+      - ./scripts/verify.sh
+
+  port-forward:
+    desc: port forward 8080
+    cmds:
+      - kubectl port-forward -n sre-tool service/server-net-sec-sre-tool 8080
