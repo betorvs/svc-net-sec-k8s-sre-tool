@@ -5,8 +5,12 @@ COPY go.* /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/
 COPY cmd/server/*.go /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/cmd/server/
 
 RUN mkdir -p /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/k8sclient
+RUN mkdir -p /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/api
+RUN mkdir -p /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/isolator
 
 COPY internal/k8sclient/*.go /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/k8sclient/
+COPY internal/api/*.go /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/api/
+COPY internal/isolator/*.go /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/isolator/
 
 WORKDIR /go/src/github.com/betorvs/svc-net-sec-k8s-sre-tool
 

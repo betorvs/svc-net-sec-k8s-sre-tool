@@ -1,7 +1,6 @@
 package k8sclient
 
 import (
-	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -9,8 +8,6 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
-
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type K8S struct {
@@ -44,16 +41,4 @@ func New(inCluster bool, logger *slog.Logger) K8S {
 		client: clientset,
 		logger: logger,
 	}
-}
-
-func (c K8S) ListNetworkPolicies(ctx context.Context) ([]string, error) {
-	netpol, err := c.client.NetworkingV1().NetworkPolicies("").List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return []string{}, err
-	}
-	list := []string{}
-	for _, np := range netpol.Items {
-		list = append(list, fmt.Sprintf("%s-%s", np.Name, np.Namespace))
-	}
-	return list, nil
 }
