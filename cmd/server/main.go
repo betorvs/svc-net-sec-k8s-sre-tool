@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -25,7 +27,7 @@ var (
 
 func main() {
 	// Forbidden Namespaces
-	forbiddenNamespaces := []string{"kube-system", "kube-public", "kube-node-lease", "local-path-storage", "calico-system"}
+	forbiddenNamespaces := []string{"kube-system", "kube-public", "kube-node-lease", "local-path-storage", "calico-system", "sre-tool"}
 	// logger
 	var appLogLevel = new(slog.LevelVar)
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: appLogLevel}))
@@ -34,12 +36,19 @@ func main() {
 	logLevel := flag.String("log-level", "info", "log level: info or debug")
 	inCluster := flag.Bool("in-cluster", true, "Running inside Kubernetes cluster")
 	podCIDR := flag.String("pod-cidr", "10.244.0.0/16", "Kubernetes Pod CIDR")
+	excludedNamespaces := flag.String("exclude-namespaces", "", fmt.Sprintf("Add more namespaces to not allow any changes to this list: %v", forbiddenNamespaces))
 	flag.Parse()
 	switch *logLevel {
 	case LogLevelDebug:
 		appLogLevel.Set(slog.LevelDebug)
 	default:
 		appLogLevel.Set(slog.LevelInfo)
+	}
+	if *excludedNamespaces != "" {
+		parsedByComma := strings.Split(*excludedNamespaces, ",")
+		for _, ns := range parsedByComma {
+			forbiddenNamespaces = append(forbiddenNamespaces, strings.TrimSpace(ns))
+		}
 	}
 	logger.Info("Starting up", "log-level", *logLevel, "version", Version, "inCluster", *inCluster, "forbidden_namespaces", forbiddenNamespaces)
 	// context
@@ -48,7 +57,11 @@ func main() {
 	// k8s client
 	client := k8sclient.New(*inCluster, logger)
 	// new api
-	srv := api.New(*port, *podCIDR, ctx, logger, &client)
+	setForbidden := make(map[string]struct{}, len(forbiddenNamespaces))
+	for _, f := range forbiddenNamespaces {
+		setForbidden[f] = struct{}{}
+	}
+	srv := api.New(*port, *podCIDR, ctx, setForbidden, logger, &client)
 	srv.Load()
 	go func() {
 		if err := srv.Server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
