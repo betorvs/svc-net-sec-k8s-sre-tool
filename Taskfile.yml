@@ -54,3 +54,12 @@ tasks:
     desc: port forward 8080
     cmds:
       - kubectl port-forward -n sre-tool service/server-net-sec-sre-tool 8080
+  
+  e2e-tests:
+    desc: Run the end-to-end and unit tests using go (change to kind temporary context)
+    cmds:
+      - docker build --build-arg VERSION=0.1.0-beta{{.VERSION}} -t betorvs/server-net-sec:0.1.0-beta{{.VERSION}} -f deploy/Dockerfile .
+      - VERSION={{ .VERSION }} go test -count=1 -timeout=10m -v e2e_kind_test.go
+    vars:
+      VERSION:
+        sh: openssl rand -hex 4
