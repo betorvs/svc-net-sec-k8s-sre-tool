@@ -28,6 +28,10 @@ tasks:
     desc: install workloads into Kind cluster
     cmds: 
       - kubectl apply -f deploy/sample-workloads.yaml
+      - kubectl rollout status deployment/gateway -n tenant-a --timeout=120s
+      - kubectl rollout status deployment/dashboard -n tenant-b --timeout=120s
+      - kubectl rollout status deployment/observer -n tenant-c --timeout=120s
+      - kubectl rollout status deployment/partial -n tenant-d --timeout=120s
 
   run:
     desc: run it locally
@@ -36,6 +40,7 @@ tasks:
       - kind load docker-image betorvs/server-net-sec:0.1.0-beta{{.VERSION}} -n sre-demo
       - helm template server --set image.tag=0.1.0-beta{{.VERSION}}  deploy/chart/ --namespace sre-tool > manifests.yaml
       - kubectl apply -f manifests.yaml
+      - kubectl rollout status deployment/server-net-sec-sre-tool -n sre-tool --timeout=120s
     vars:
       VERSION:
         sh: openssl rand -hex 4
