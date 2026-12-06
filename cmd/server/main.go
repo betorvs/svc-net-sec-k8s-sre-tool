@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -54,6 +55,17 @@ func main() {
 	// context
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	// metrics
+	// Set up OpenTelemetry.
+	otelShutdown, err := api.SetupOTelSDK()
+	if err != nil {
+		logger.Error("error starting otel SDK", "err", err)
+		os.Exit(1)
+	}
+	// Handle shutdown properly so nothing leaks.
+	defer func() {
+		err = errors.Join(err, otelShutdown(context.Background()))
+	}()
 	// k8s client
 	client := k8sclient.New(*inCluster, logger)
 	// new api

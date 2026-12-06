@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/betorvs/svc-net-sec-k8s-sre-tool/internal/k8sclient"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 type ServerWeb struct {
@@ -24,9 +25,10 @@ type ServerWeb struct {
 func New(port int, podCIDR string, ctx context.Context, exclude map[string]struct{}, logger *slog.Logger, client *k8sclient.K8S) *ServerWeb {
 	mux := http.NewServeMux()
 	log := slog.NewLogLogger(logger.Handler(), slog.LevelError)
+	handler := otelhttp.NewHandler(mux, "/")
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%v", port),
-		Handler:           mux,
+		Handler:           handler,
 		ErrorLog:          log,
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      10 * time.Second,
