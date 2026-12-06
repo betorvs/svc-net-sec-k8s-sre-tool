@@ -31,13 +31,13 @@ check_http() {
     wget -q -O /dev/null -T 3 "${target_url}" >/dev/null 2>&1
 }
 
-echo "==> [1/x] Verifying baseline connectivity..."
+echo "==> [1/6] Verifying baseline connectivity..."
 check_http tenant-a gateway "http://dashboard.tenant-b.svc.cluster.local:8080"
 check_http tenant-b dashboard "http://gateway.tenant-a.svc.cluster.local:8080"
 check_http tenant-a gateway "http://observer.tenant-c.svc.cluster.local:8080"
 echo "    PASS: All baseline paths reachable."
 
-echo "==> [2/x] Enabling network isolation between tenant-a/gateway and tenant-b/dashboard..."
+echo "==> [2/6] Enabling network isolation between tenant-a/gateway and tenant-b/dashboard..."
 ISO_RESP=$(curl -fsS -X POST "${API_URL}/isolations" \
   -H "Content-Type: application/json" \
   -d '{
@@ -48,7 +48,7 @@ ISO_ID=$(echo "${ISO_RESP}" | grep -o '"id":"[^"]*"' | cut -d'"' -f4)
 echo "    Created isolation ID: ${ISO_ID}"
 sleep 1
 
-echo "==> [3/x] Verifying isolation blocks A<->B while preserving other traffic..."
+echo "==> [3/6] Verifying isolation blocks A<->B while preserving other traffic..."
 if check_http tenant-a gateway "http://dashboard.tenant-b.svc.cluster.local:8080"; then
   echo "    (should) FAIL: tenant-a/gateway can still reach tenant-b/dashboard!"
   exit 1
@@ -60,3 +60,33 @@ fi
 check_http tenant-a gateway "http://observer.tenant-c.svc.cluster.local:8080"
 kubectl exec -n tenant-a deploy/gateway -- nslookup kubernetes.default.svc.cluster.local >/dev/null
 echo "    PASS: A<->B blocked in both directions; tenant-c and DNS still work."
+
+echo "==> [4/6] Disabling isolation (${ISO_ID}) and verifying connectivity restoration..."
+curl -fsS -X DELETE "${API_URL}/isolations/${ISO_ID}" >/dev/null
+sleep 2
+check_http tenant-a gateway "http://dashboard.tenant-b.svc.cluster.local:8080"
+check_http tenant-b dashboard "http://gateway.tenant-a.svc.cluster.local:8080"
+echo "    PASS: Connectivity restored."
+
+echo "==> [5/6] Previewing workload hardening (dryRun=true)..."
+curl -fsS -X POST "${API_URL}/hardening" \
+  -H "Content-Type: application/json" \
+  -d '{"namespaces": ["tenant-a", "tenant-b"], "dryRun": true}' | grep -q '"would_patch"'
+echo "    PASS: Dry-run reported pending changes without mutating."
+
+echo "==> [6/6] Applying workload hardening (dryRun=false) and verifying healthy rollout..."
+curl -fsS -X POST "${API_URL}/hardening" \
+  -H "Content-Type: application/json" \
+  -d '{"namespaces": ["tenant-a", "tenant-b"], "dryRun": false}' >/dev/null
+
+kubectl rollout status deployment/gateway -n tenant-a --timeout=90s
+kubectl rollout status deployment/dashboard -n tenant-b --timeout=90s
+
+RUN_AS_NON_ROOT=$(kubectl get deployment/gateway -n tenant-a -o jsonpath='{.spec.template.spec.securityContext.runAsNonRoot}')
+MEM_LIMIT=$(kubectl get deployment/gateway -n tenant-a -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}')
+if [[ "${RUN_AS_NON_ROOT}" != "true" || -z "${MEM_LIMIT}" ]]; then
+  echo "    FAIL: Hardening fields not applied as expected."
+  exit 1
+fi
+echo "    PASS: Workloads hardened (runAsNonRoot=${RUN_AS_NON_ROOT}, memoryLimit=${MEM_LIMIT}) and running healthy."
+echo "==> ALL VERIFICATION CHECKS PASSED!"

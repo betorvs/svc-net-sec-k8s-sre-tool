@@ -11,7 +11,7 @@ import (
 )
 
 type K8S struct {
-	client *kubernetes.Clientset
+	client kubernetes.Interface
 	logger *slog.Logger
 }
 
