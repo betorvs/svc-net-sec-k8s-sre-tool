@@ -4,6 +4,8 @@ on:
   push:
     branches-ignore:
       - "main"
+    paths-ignore:
+      - "README.md"
 
 permissions:
   contents: read
@@ -43,10 +45,6 @@ jobs:
         run: |
           task unit
 
-      - name: verify
+      - name: end-to-end
         run: |
-          task setup
-          task workloads
-          kubectl create ns sre-tool
-          task run
-          task verify
+          task e2e-tests
