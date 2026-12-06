@@ -12,15 +12,16 @@ import (
 )
 
 type ServerWeb struct {
-	Server  *http.Server
-	client  *k8sclient.K8S
-	ctx     context.Context
-	logger  *slog.Logger
-	mux     *http.ServeMux
-	podCIDR string
+	Server             *http.Server
+	client             *k8sclient.K8S
+	ctx                context.Context
+	excludedNamespaces map[string]struct{}
+	logger             *slog.Logger
+	mux                *http.ServeMux
+	podCIDR            string
 }
 
-func New(port int, podCIDR string, ctx context.Context, logger *slog.Logger, client *k8sclient.K8S) *ServerWeb {
+func New(port int, podCIDR string, ctx context.Context, exclude map[string]struct{}, logger *slog.Logger, client *k8sclient.K8S) *ServerWeb {
 	mux := http.NewServeMux()
 	log := slog.NewLogLogger(logger.Handler(), slog.LevelError)
 	server := &http.Server{
@@ -31,12 +32,13 @@ func New(port int, podCIDR string, ctx context.Context, logger *slog.Logger, cli
 		WriteTimeout:      10 * time.Second,
 	}
 	return &ServerWeb{
-		Server:  server,
-		client:  client,
-		ctx:     ctx,
-		logger:  logger,
-		mux:     mux,
-		podCIDR: podCIDR,
+		Server:             server,
+		client:             client,
+		ctx:                ctx,
+		excludedNamespaces: exclude,
+		logger:             logger,
+		mux:                mux,
+		podCIDR:            podCIDR,
 	}
 }
 
@@ -56,6 +58,15 @@ func (s *ServerWeb) healthz(w http.ResponseWriter, r *http.Request) {
 func (s *ServerWeb) register(pattern string, handler func(http.ResponseWriter, *http.Request)) {
 	s.logger.Info("registering", "pattern", pattern)
 	s.mux.HandleFunc(pattern, handler)
+}
+
+func (s *ServerWeb) checkForbiddenNamespaces(items []string) bool {
+	for _, item := range items {
+		if _, found := s.excludedNamespaces[item]; found {
+			return true
+		}
+	}
+	return false
 }
 
 func anyToJsonBytes(s any) ([]byte, error) {

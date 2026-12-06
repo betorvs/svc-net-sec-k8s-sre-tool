@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 
@@ -45,6 +46,12 @@ func (s *ServerWeb) createIsolator(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "payload not valid ", http.StatusBadRequest)
 		return
 	}
+
+	if s.checkForbiddenNamespaces([]string{obj.A.Namespace, obj.B.Namespace}) {
+		http.Error(w, fmt.Sprintf("Namespace not allowed in the list: %s or %s", obj.A.Namespace, obj.B.Namespace), http.StatusForbidden)
+		return
+	}
+
 	id := isolator.CanonicalID(obj.A, obj.B)
 	s.logger.Debug("id generated", "id", id)
 	if s.client.CheckIsolateID(s.ctx, isolator.LabelIsolationID, id) {

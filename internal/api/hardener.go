@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -19,6 +20,11 @@ func (s *ServerWeb) hardener(w http.ResponseWriter, r *http.Request) {
 
 	if len(payload.Namespaces) == 0 {
 		http.Error(w, "should have at least one namespace", http.StatusBadRequest)
+		return
+	}
+
+	if s.checkForbiddenNamespaces(payload.Namespaces) {
+		http.Error(w, fmt.Sprintf("Namespace not allowed in the list: %v", payload.Namespaces), http.StatusForbidden)
 		return
 	}
 
