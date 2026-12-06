@@ -38,6 +38,7 @@ func main() {
 	inCluster := flag.Bool("in-cluster", true, "Running inside Kubernetes cluster")
 	podCIDR := flag.String("pod-cidr", "10.244.0.0/16", "Kubernetes Pod CIDR")
 	excludedNamespaces := flag.String("exclude-namespaces", "", fmt.Sprintf("Add more namespaces to not allow any changes to this list: %v", forbiddenNamespaces))
+	writeTimeout := flag.Int("write-timeout", 10, "write timeout for endpoints")
 	flag.Parse()
 	switch *logLevel {
 	case LogLevelDebug:
@@ -67,13 +68,17 @@ func main() {
 		err = errors.Join(err, otelShutdown(context.Background()))
 	}()
 	// k8s client
-	client := k8sclient.New(*inCluster, logger)
+	client, err := k8sclient.New(*inCluster, logger)
+	if err != nil {
+		logger.Error("error creating kubernetes client", "err", err)
+		os.Exit(1)
+	}
 	// new api
 	setForbidden := make(map[string]struct{}, len(forbiddenNamespaces))
 	for _, f := range forbiddenNamespaces {
 		setForbidden[f] = struct{}{}
 	}
-	srv := api.New(*port, *podCIDR, ctx, setForbidden, logger, &client)
+	srv := api.New(*port, *writeTimeout, *podCIDR, setForbidden, logger, &client)
 	srv.Load()
 	go func() {
 		if err := srv.Server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
