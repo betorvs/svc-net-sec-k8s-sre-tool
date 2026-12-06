@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -15,14 +14,13 @@ import (
 type ServerWeb struct {
 	Server             *http.Server
 	client             *k8sclient.K8S
-	ctx                context.Context
 	excludedNamespaces map[string]struct{}
 	logger             *slog.Logger
 	mux                *http.ServeMux
 	podCIDR            string
 }
 
-func New(port int, podCIDR string, ctx context.Context, exclude map[string]struct{}, logger *slog.Logger, client *k8sclient.K8S) *ServerWeb {
+func New(port, writeTimeout int, podCIDR string, exclude map[string]struct{}, logger *slog.Logger, client *k8sclient.K8S) *ServerWeb {
 	mux := http.NewServeMux()
 	log := slog.NewLogLogger(logger.Handler(), slog.LevelError)
 	handler := otelhttp.NewHandler(mux, "/")
@@ -31,12 +29,11 @@ func New(port int, podCIDR string, ctx context.Context, exclude map[string]struc
 		Handler:           handler,
 		ErrorLog:          log,
 		ReadHeaderTimeout: 5 * time.Second,
-		WriteTimeout:      10 * time.Second,
+		WriteTimeout:      time.Duration(writeTimeout) * time.Second,
 	}
 	return &ServerWeb{
 		Server:             server,
 		client:             client,
-		ctx:                ctx,
 		excludedNamespaces: exclude,
 		logger:             logger,
 		mux:                mux,

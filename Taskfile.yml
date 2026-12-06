@@ -24,6 +24,11 @@ tasks:
     cmds:
       - ./scripts/setup-cluster.sh
 
+  delete:
+    desc: delete kind cluster
+    cmds:
+      - kind delete cluster -n sre-demo
+
   workloads:
     desc: install workloads into Kind cluster
     cmds: 
@@ -39,6 +44,7 @@ tasks:
       - docker build --build-arg VERSION=0.1.0-beta{{.VERSION}} -t betorvs/server-net-sec:0.1.0-beta{{.VERSION}} -f deploy/Dockerfile .
       - kind load docker-image betorvs/server-net-sec:0.1.0-beta{{.VERSION}} -n sre-demo
       - helm template server --set image.tag=0.1.0-beta{{.VERSION}}  deploy/chart/ --namespace sre-tool > manifests.yaml
+      - kubectl create ns sre-tool || echo "namespace created"
       - kubectl apply -f manifests.yaml
       - kubectl rollout status deployment/server-net-sec-sre-tool -n sre-tool --timeout=120s
     vars:

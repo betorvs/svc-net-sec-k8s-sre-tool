@@ -184,7 +184,7 @@ func (c K8S) patchWorkload(
 
 	patchBytes, err := json.Marshal(patchPayload)
 	if err != nil {
-		return fmt.Errorf("gerando payload de patch para %s/%s: %w", kind, name, err)
+		return fmt.Errorf("generating patch payload for %s/%s: %w", kind, name, err)
 	}
 
 	opts := metav1.PatchOptions{FieldManager: "net-sec.sre.tool"}

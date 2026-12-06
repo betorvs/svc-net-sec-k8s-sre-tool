@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 )
 
 type HardenerPayload struct {
@@ -27,8 +28,13 @@ func (s *ServerWeb) hardener(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("Namespace not allowed in the list: %v", payload.Namespaces), http.StatusForbidden)
 		return
 	}
+	sanitizedNamespaces := sanitize(payload.Namespaces)
+	if len(sanitizedNamespaces) != len(payload.Namespaces) {
+		http.Error(w, fmt.Sprintf("you have duplicated namespaces: %v", payload.Namespaces), http.StatusForbidden)
+		return
+	}
 
-	result, err := s.client.ScanAndHarden(r.Context(), payload.Namespaces, payload.DryRun)
+	result, err := s.client.ScanAndHarden(r.Context(), sanitizedNamespaces, payload.DryRun)
 	if err != nil {
 		http.Error(w, "error processing ScanAndHarden "+err.Error(), http.StatusInternalServerError)
 		return
@@ -39,14 +45,13 @@ func (s *ServerWeb) hardener(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error parsing into json format", http.StatusBadGateway)
 		return
 	}
+	w.Header().Set("Content-Type", "application/json")
 	_, err = w.Write(js)
 	if err != nil {
 		s.logger.Error("Error writing response", "error", err)
 		http.Error(w, "error writing response", http.StatusBadGateway)
 		return
 	}
-
-	w.Header().Set("Content-Type", "application/json")
 }
 
 func (s *ServerWeb) undoHardener(w http.ResponseWriter, r *http.Request) {
@@ -66,7 +71,13 @@ func (s *ServerWeb) undoHardener(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := s.client.ScanAndUndo(r.Context(), payload.Namespaces, payload.DryRun)
+	sanitizedNamespaces := sanitize(payload.Namespaces)
+	if len(sanitizedNamespaces) != len(payload.Namespaces) {
+		http.Error(w, fmt.Sprintf("you have duplicated namespaces: %v", payload.Namespaces), http.StatusForbidden)
+		return
+	}
+
+	result, err := s.client.ScanAndUndo(r.Context(), sanitizedNamespaces, payload.DryRun)
 	if err != nil {
 		http.Error(w, "error processing ScanAndUndo "+err.Error(), http.StatusInternalServerError)
 		return
@@ -77,12 +88,17 @@ func (s *ServerWeb) undoHardener(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error parsing into json format", http.StatusBadGateway)
 		return
 	}
+	w.Header().Set("Content-Type", "application/json")
 	_, err = w.Write(js)
 	if err != nil {
 		s.logger.Error("Error writing response", "error", err)
 		http.Error(w, "error writing response", http.StatusBadGateway)
 		return
 	}
+}
 
-	w.Header().Set("Content-Type", "application/json")
+func sanitize(in []string) []string {
+	out := slices.Clone(in) // do not change original slice
+	slices.Sort(out)
+	return slices.Compact(out)
 }

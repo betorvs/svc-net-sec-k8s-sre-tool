@@ -28,7 +28,7 @@ func TestHardenPodSpec_ClampsHighRequest(t *testing.T) {
 	wantMem := resource.MustParse("2Gi")
 	gotLimit, hasLimit := spec.Containers[0].Resources.Limits[corev1.ResourceMemory]
 	if !hasLimit {
-		t.Fatalf("esperava limits.memory definido, mas não foi encontrado")
+		t.Fatalf("expected limits.memory, not found")
 	}
 	if gotLimit.Cmp(wantMem) != 0 {
 		t.Errorf("limits.memory = %s; want %s", gotLimit.String(), wantMem.String())
@@ -36,11 +36,11 @@ func TestHardenPodSpec_ClampsHighRequest(t *testing.T) {
 
 	gotReq := spec.Containers[0].Resources.Requests[corev1.ResourceMemory]
 	if gotReq.Cmp(wantMem) != 0 {
-		t.Errorf("requests.memory foi alterado indevidamente para %s; want %s", gotReq.String(), wantMem.String())
+		t.Errorf("requests.memory changed from %s; want %s", gotReq.String(), wantMem.String())
 	}
 
 	wantDiff := "container[memory-heavy].resources.limits.memory: nil -> 2Gi"
 	if !slices.Contains(changes, wantDiff) {
-		t.Errorf("diff esperado %q não encontrado em changes: %v", wantDiff, changes)
+		t.Errorf("diff expected %q no changes found: %v", wantDiff, changes)
 	}
 }
