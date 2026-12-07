@@ -30,10 +30,7 @@ func (c K8S) CheckIsolateID(ctx context.Context, label, id string) bool {
 		return false
 	}
 	c.logger.Debug("check isolate id", "len", len(netpol.Items), "items", netpol.Items)
-	if len(netpol.Items) == 2 {
-		return true
-	}
-	return false
+	return len(netpol.Items) == 2
 }
 
 func (c K8S) CreateNetworkPolicies(ctx context.Context, policies []*v1.NetworkPolicy) error {
