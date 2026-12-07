@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	v1 "k8s.io/api/networking/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -28,16 +29,14 @@ func (c K8S) CheckIsolateID(ctx context.Context, label, id string) bool {
 	if err != nil {
 		return false
 	}
-	if len(netpol.Items) != 0 {
-		return true
-	}
-	return false
+	c.logger.Debug("check isolate id", "len", len(netpol.Items), "items", netpol.Items)
+	return len(netpol.Items) == 2
 }
 
 func (c K8S) CreateNetworkPolicies(ctx context.Context, policies []*v1.NetworkPolicy) error {
 	for _, p := range policies {
 		_, err := c.client.NetworkingV1().NetworkPolicies(p.Namespace).Create(ctx, p, metav1.CreateOptions{})
-		if err != nil {
+		if err != nil && !apierrors.IsAlreadyExists(err) {
 			return err
 		}
 	}
