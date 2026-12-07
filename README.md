@@ -347,10 +347,17 @@ Usage of /var/folders/q_/93d2fzdn2mv97dq_c_159tpw0000gn/T/go-build1714293919/b00
 
 - Expand the test cases to identify potential failure points, then generate a metric based on the number of failures. Use a label to document where failures occur. For example, use a label such as "function: hardener" or something similar.
 - Use OtelSDK for traces and logs.
-- Add tests in internal/isolator and internal/api. 
+- Add unit tests in internal/isolator and internal/api. 
 - Add an option to add `GlobalNetworkPolicy` when network policies are in place.
 - Add `dryRun` to the isolator endpoint to show if the target namespace has network policies that could prevent it from working. 
 - Test the hardener code in an Admission Webhook instead of an imperative REST API.
 - Write a CLI to automate an interaction with this API.
 - Write API specs.
 - Integrate it with an MCP to control it using Claude or other local AI tools, allowing it to choose requests and limits based on research in the observability stack.
+- Add an automated release process to create Helm charts and Docker images based on GitHub releases.
+- Add TLS configuration options.
+- Add all endpoints to end-to-end tests, such as undo hardening.
+
+## References
+
+Previous projects such as [Dvorah](https://github.com/betorvs/dvorah), [end-to-end tests](https://github.com/betorvs/article-e2e-helm-tests), archived [webserver](https://github.com/betorvs/playbypost). 
