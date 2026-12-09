@@ -116,7 +116,8 @@ func (s *ServerWeb) deleteIsolator(w http.ResponseWriter, r *http.Request) {
 	}
 	err := s.client.DeleteNetworkPoliciesByID(r.Context(), isolator.LabelIsolationID, idString)
 	if err != nil {
-		http.Error(w, "JSON invalid: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, "cannot delete network policy by id "+err.Error(), http.StatusBadRequest)
+		s.logger.Error("cannot delete network policy", "id", idString, "err", err)
 		return
 	}
 	s.logger.Debug("network policies deleted", "id", idString)
