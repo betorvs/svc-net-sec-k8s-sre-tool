@@ -51,6 +51,13 @@ tasks:
       VERSION:
         sh: openssl rand -hex 4
 
+  show:
+    desc: show tenants and network policies 
+    cmds:
+      - kubectl get networkpolicies -A 
+      - kubectl get deployment -n tenant-a -o yaml 
+      - kubectl get deployment -n tenant-d -o yaml 
+
   verify:
     desc: run verify script
     cmds:
