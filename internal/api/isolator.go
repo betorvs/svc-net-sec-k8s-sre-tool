@@ -19,17 +19,21 @@ func (s *ServerWeb) listIsolator(w http.ResponseWriter, r *http.Request) {
 	list, err := s.client.ListNetworkPolicies(r.Context(), isolator.LabelIsolationID)
 	if err != nil {
 		s.logger.Error("Error connecting to kubernetes", "error", err)
+		http.Error(w, "error connecting to kubernetes "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	js, err := anyToJsonBytes(list)
 	if err != nil {
 		s.logger.Error("Error parsing into json format", "error", err)
+		http.Error(w, "cannot write output: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, err = w.Write(js)
 	if err != nil {
 		s.logger.Error("Error writing response", "error", err)
+		http.Error(w, "cannot write JSON output: "+err.Error(), http.StatusBadGateway)
+		return
 	}
 }
 
