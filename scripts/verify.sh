@@ -87,6 +87,9 @@ ISO_RESP=$(curl -fsS -X POST "${API_URL}/isolations" \
   }')
 ISO_ID=$(echo "${ISO_RESP}" | grep -o '"id":"[^"]*"' | cut -d'"' -f4)
 echo "    Created isolation ID: ${ISO_ID}"
+echo "== "
+kubectl get networkpolicies -A 
+echo "== "
 
 echo "==> [3/6] Verifying isolation blocks A<->B while preserving other traffic..."
 if ! wait_for_http_state false tenant-a gateway "http://dashboard.tenant-b.svc.cluster.local:8080"; then
